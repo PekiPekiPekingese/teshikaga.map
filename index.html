@@ -142,6 +142,86 @@
       font-weight: 800;
     }
 
+    /* クチコミ欄 */
+    .reviews-section { margin-top: 2rem; }
+    .reviews-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .8rem; margin-bottom: .75rem; }
+    .reviews-head h2, .reviews-head p { margin: 0; }
+    .reviews-head p { color: var(--muted); }
+    .review-card {
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      background: white;
+      padding: 1rem;
+    }
+    .review-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+      gap: .85rem;
+    }
+    .review-field { display: flex; flex-direction: column; gap: .35rem; }
+    .review-field--full { grid-column: 1 / -1; }
+    .review-field label { font-weight: 700; font-size: .92rem; }
+    .review-field select,
+    .review-field input,
+    .review-field textarea {
+      width: 100%;
+      padding: .65rem .75rem;
+      border: 1px solid var(--line);
+      border-radius: .65rem;
+      font: inherit;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    .review-field textarea { min-height: 6.5rem; resize: vertical; }
+    .review-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: .75rem;
+      flex-wrap: wrap;
+    }
+    .char-count { color: var(--muted); font-size: .85rem; }
+    .review-status { margin: .75rem 0 0; padding: .6rem .8rem; border-radius: .6rem; background: #fff3dc; font-size: .92rem; }
+    .review-status--ok { background: #e4f4ec; color: #0e4a32; }
+    .review-summary {
+      margin-top: 1rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+      gap: .65rem;
+    }
+    .summary-item {
+      border: 1px solid var(--line);
+      border-radius: .8rem;
+      background: white;
+      padding: .75rem .85rem;
+    }
+    .summary-item strong { display: block; font-size: .95rem; }
+    .summary-item span { color: var(--muted); font-size: .88rem; }
+    .review-list {
+      list-style: none;
+      padding: 0;
+      margin: 1rem 0 0;
+      display: grid;
+      gap: .65rem;
+    }
+    .review-item {
+      border: 1px solid var(--line);
+      border-radius: .85rem;
+      background: white;
+      padding: .85rem 1rem;
+    }
+    .review-item-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: .4rem .8rem;
+      margin-bottom: .35rem;
+    }
+    .review-spot { font-weight: 700; }
+    .review-stars { color: #b56500; font-weight: 800; letter-spacing: .08em; }
+    .review-author { color: var(--muted); font-size: .88rem; }
+    .review-body { margin: 0; white-space: pre-line; }
+
     dialog {
       position: fixed;
       inset: auto 0 0;
@@ -210,6 +290,8 @@
           src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
           crossorigin="anonymous"></script>
+  <script defer
+          src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <header class="hero">
@@ -239,6 +321,52 @@
         <p id="count" role="status"></p>
       </div>
       <ul id="list"></ul>
+    </section>
+
+    <section class="reviews-section" aria-labelledby="reviews-title">
+      <div class="reviews-head">
+        <h2 id="reviews-title">クチコミ</h2>
+        <p id="review-count" role="status">0件</p>
+      </div>
+
+      <div class="review-card">
+        <form class="review-form" id="review-form">
+          <div class="review-field">
+            <label for="review-spot">スポット</label>
+            <select id="review-spot" name="spot" required></select>
+          </div>
+
+          <div class="review-field">
+            <label for="review-stars">評価（★1〜5）</label>
+            <select id="review-stars" name="stars" required>
+              <option value="5">★★★★★（5）</option>
+              <option value="4">★★★★☆（4）</option>
+              <option value="3" selected>★★★☆☆（3）</option>
+              <option value="2">★★☆☆☆（2）</option>
+              <option value="1">★☆☆☆☆（1）</option>
+            </select>
+          </div>
+
+          <div class="review-field">
+            <label for="review-nickname">ニックネーム（20文字まで）</label>
+            <input id="review-nickname" name="nickname" type="text" maxlength="20" required placeholder="例：摩周ファン">
+          </div>
+
+          <div class="review-field review-field--full">
+            <label for="review-body">クチコミ（300文字まで）</label>
+            <textarea id="review-body" name="body" maxlength="300" required placeholder="景色や混雑状況、おすすめポイントなどを書いてください。"></textarea>
+            <div class="review-meta-row">
+              <span class="char-count" id="review-body-count">0 / 300文字</span>
+              <button class="action primary" id="review-submit" type="submit">投稿する</button>
+            </div>
+          </div>
+        </form>
+
+        <p class="review-status" id="review-status" role="status" hidden></p>
+      </div>
+
+      <div class="review-summary" id="review-summary" aria-label="スポットごとの平均評価"></div>
+      <ul class="review-list" id="review-list"></ul>
     </section>
 
     <noscript><p>この観光MAPを使うには、ブラウザでJavaScriptを有効にしてください。</p></noscript>
@@ -630,6 +758,173 @@
 
     renderSpots();
     fitMap();
+
+    // --- クチコミ機能（Supabase: map_reviews） ---
+    // 接続情報（SupabaseのConnectでコピーした2行）：ここに貼る
+    const SUPABASE_URL = "https://YOUR-PROJECT-REF.supabase.co";
+    const SUPABASE_ANON_KEY = "YOUR-ANON-KEY";
+
+    const reviewForm = byId("review-form");
+    const reviewSpotSelect = byId("review-spot");
+    const reviewStarsSelect = byId("review-stars");
+    const reviewNicknameInput = byId("review-nickname");
+    const reviewBodyInput = byId("review-body");
+    const reviewBodyCount = byId("review-body-count");
+    const reviewSubmit = byId("review-submit");
+    const reviewStatus = byId("review-status");
+    const reviewCount = byId("review-count");
+    const reviewSummary = byId("review-summary");
+    const reviewList = byId("review-list");
+
+    for (const spot of spots) {
+      const option = document.createElement("option");
+      option.value = spot.name;
+      option.textContent = spot.name;
+      reviewSpotSelect.append(option);
+    }
+
+    function updateBodyCount() {
+      reviewBodyCount.textContent = `${reviewBodyInput.value.length} / 300文字`;
+    }
+    reviewBodyInput.addEventListener("input", updateBodyCount);
+
+    function setReviewStatus(message, isOk = false) {
+      reviewStatus.textContent = message;
+      reviewStatus.classList.toggle("review-status--ok", isOk);
+      reviewStatus.hidden = !message;
+    }
+
+    function isSupabaseConfigured() {
+      return Boolean(
+        window.supabase &&
+        SUPABASE_URL &&
+        SUPABASE_ANON_KEY &&
+        !SUPABASE_URL.includes("YOUR-PROJECT-REF") &&
+        !SUPABASE_ANON_KEY.includes("YOUR-ANON-KEY")
+      );
+    }
+
+    const supabaseClient = isSupabaseConfigured()
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    function formatStars(stars) {
+      const n = Math.max(1, Math.min(5, Number(stars) || 0));
+      return "★".repeat(n) + "☆".repeat(5 - n);
+    }
+
+    function renderReviews(rows) {
+      const safeRows = Array.isArray(rows) ? rows : [];
+      reviewCount.textContent = `${safeRows.length}件`;
+
+      // スポットごとの平均★集計
+      const stats = new Map(spots.map((s) => [s.name, { sum: 0, count: 0 }]));
+      for (const row of safeRows) {
+        const stars = Number(row.stars);
+        if (!Number.isFinite(stars)) continue;
+        const current = stats.get(row.spot) || { sum: 0, count: 0 };
+        current.sum += stars;
+        current.count += 1;
+        stats.set(row.spot, current);
+      }
+
+      reviewSummary.replaceChildren();
+      for (const [spotName, { sum, count }] of stats.entries()) {
+        const card = element("div", "", "summary-item");
+        const avgText = count > 0 ? `★ ${(sum / count).toFixed(1)}（${count}件）` : "まだ評価なし";
+        card.append(element("strong", spotName), element("span", avgText));
+        reviewSummary.append(card);
+      }
+
+      // 新しい順の一覧
+      reviewList.replaceChildren();
+      if (safeRows.length === 0) {
+        const empty = element("li", "", "review-item");
+        empty.append(element("p", "まだクチコミはありません。最初の投稿をしてみてください。", "review-body"));
+        reviewList.append(empty);
+        return;
+      }
+
+      for (const row of safeRows) {
+        const item = element("li", "", "review-item");
+        const head = element("div", "", "review-item-head");
+        const left = element("div");
+        left.append(
+          element("span", row.spot || "", "review-spot"),
+          " ",
+          element("span", formatStars(row.stars), "review-stars")
+        );
+        const dateText = row.created_at
+          ? new Date(row.created_at).toLocaleString("ja-JP", { dateStyle: "medium", timeStyle: "short" })
+          : "";
+        const authorLabel = `${row.nickname || "匿名"}${dateText ? ` ／ ${dateText}` : ""}`;
+        head.append(left, element("span", authorLabel, "review-author"));
+
+        item.append(head, element("p", row.body || "", "review-body"));
+        reviewList.append(item);
+      }
+    }
+
+    async function loadReviews() {
+      if (!supabaseClient) {
+        renderReviews([]);
+        setReviewStatus("Supabaseの接続情報（URL・Anon Key）を設定するとクチコミを読み込み・投稿できます。");
+        return;
+      }
+
+      const { data, error } = await supabaseClient
+        .from("map_reviews")
+        .select("id, spot, stars, nickname, body, created_at")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        setReviewStatus(`クチコミの取得に失敗しました：${error.message}`);
+        return;
+      }
+      renderReviews(data);
+    }
+
+    reviewForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      if (!supabaseClient) {
+        setReviewStatus("Supabaseの接続情報が未設定のため投稿できません。");
+        return;
+      }
+
+      const spot = reviewSpotSelect.value;
+      const stars = Number(reviewStarsSelect.value);
+      const nickname = reviewNicknameInput.value.trim().slice(0, 20);
+      const body = reviewBodyInput.value.trim().slice(0, 300);
+
+      if (!spot || !(stars >= 1 && stars <= 5) || !nickname || !body) {
+        setReviewStatus("入力内容を確認してください。");
+        return;
+      }
+
+      reviewSubmit.disabled = true;
+      setReviewStatus("投稿中…");
+
+      const { error } = await supabaseClient
+        .from("map_reviews")
+        .insert([{ spot, stars, nickname, body }]);
+
+      reviewSubmit.disabled = false;
+
+      if (error) {
+        setReviewStatus(`投稿に失敗しました：${error.message}`);
+        return;
+      }
+
+      reviewNicknameInput.value = "";
+      reviewBodyInput.value = "";
+      updateBodyCount();
+      setReviewStatus("クチコミを投稿しました。", true);
+      await loadReviews();
+    });
+
+    updateBodyCount();
+    loadReviews();
   </script>
 </body>
 </html>
